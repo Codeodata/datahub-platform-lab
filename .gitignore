@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+datahub-venv/
+venv/
+ENV/
+env/
+*.egg-info/
+dist/
+build/
+
+# Docker
+.dockerignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Backups
+backups/
+*.sql.gz
+*.sql
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+
+# Kubernetes
+*.kubeconfig
+
+# AWS
+.aws/
+
+# Monitoring data (no subir datos de Prometheus/Grafana)
+monitoring/prometheus-data/
+monitoring/grafana-data/
+monitoring/loki-data/
+monitoring/alertmanager-data/
+
+# Temporal files
+tmp/
+temp/
+*.tmp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Secrets (NUNCA subir secrets!)
+*.pem
+*.key
+*.crt
+.env
+secrets.yml
+credentials.json
+
+# Node (si se usa)
+node_modules/
+package-lock.json
+
+# Archivos de sincronización
+sync-to-wsl.sh
+INSTRUCCIONES-WSL.md

@@ -1,0 +1,81 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'datahub-lab'
+    environment: 'production'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - "alerts.yml"
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Node Exporter - métricas del host
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          instance: 'datahub-host'
+
+  # cAdvisor - métricas de contenedores Docker
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+        labels:
+          instance: 'datahub-host'
+
+  # DataHub Frontend
+  - job_name: 'datahub-frontend'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['datahub-frontend-react:9002']
+        labels:
+          component: 'frontend'
+          app: 'datahub'
+
+  # DataHub GMS (Generalized Metadata Service)
+  - job_name: 'datahub-gms'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['datahub-gms:8080']
+        labels:
+          component: 'gms'
+          app: 'datahub'
+
+  # MySQL Exporter (requiere instalar mysqld_exporter)
+  # - job_name: 'mysql'
+  #   static_configs:
+  #     - targets: ['mysql-exporter:9104']
+  #       labels:
+  #         component: 'mysql'
+  #         app: 'datahub'
+
+  # Kafka Exporter (requiere instalar kafka-exporter)
+  # - job_name: 'kafka'
+  #   static_configs:
+  #     - targets: ['kafka-exporter:9308']
+  #       labels:
+  #         component: 'kafka'
+  #         app: 'datahub'
+
+  # OpenSearch (si expone métricas en /_prometheus/metrics)
+  # - job_name: 'opensearch'
+  #   metrics_path: '/_prometheus/metrics'
+  #   static_configs:
+  #     - targets: ['opensearch:9200']
+  #       labels:
+  #         component: 'opensearch'
+  #         app: 'datahub'

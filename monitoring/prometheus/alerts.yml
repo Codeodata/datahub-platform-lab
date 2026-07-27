@@ -1,0 +1,154 @@
+groups:
+  - name: datahub_alerts
+    interval: 30s
+    rules:
+      # Alertas de disponibilidad
+      - alert: DataHubServiceDown
+        expr: up{job=~"datahub-.*"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: "{{ $labels.component }}"
+        annotations:
+          summary: "DataHub service {{ $labels.job }} is down"
+          description: "{{ $labels.job }} has been down for more than 2 minutes"
+
+      - alert: PrometheusDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus is down"
+          description: "Prometheus has been down for more than 1 minute"
+
+      # Alertas de CPU
+      - alert: HighCPUUsage
+        expr: rate(container_cpu_usage_seconds_total{name=~"datahub-.*"}[5m]) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          component: "{{ $labels.name }}"
+        annotations:
+          summary: "High CPU usage on {{ $labels.name }}"
+          description: "Container {{ $labels.name }} is using more than 80% CPU for 5 minutes"
+
+      - alert: CriticalCPUUsage
+        expr: rate(container_cpu_usage_seconds_total{name=~"datahub-.*"}[5m]) > 0.95
+        for: 3m
+        labels:
+          severity: critical
+          component: "{{ $labels.name }}"
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.name }}"
+          description: "Container {{ $labels.name }} is using more than 95% CPU for 3 minutes"
+
+      # Alertas de memoria
+      - alert: HighMemoryUsage
+        expr: (container_memory_usage_bytes{name=~"datahub-.*"} / container_spec_memory_limit_bytes{name=~"datahub-.*"}) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          component: "{{ $labels.name }}"
+        annotations:
+          summary: "High memory usage on {{ $labels.name }}"
+          description: "Container {{ $labels.name }} is using more than 80% memory for 5 minutes"
+
+      - alert: CriticalMemoryUsage
+        expr: (container_memory_usage_bytes{name=~"datahub-.*"} / container_spec_memory_limit_bytes{name=~"datahub-.*"}) > 0.95
+        for: 3m
+        labels:
+          severity: critical
+          component: "{{ $labels.name }}"
+        annotations:
+          summary: "Critical memory usage on {{ $labels.name }}"
+          description: "Container {{ $labels.name }} is using more than 95% memory for 3 minutes"
+
+      # Alertas de disco
+      - alert: HighDiskUsage
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk usage is high"
+          description: "Less than 20% disk space available on root filesystem"
+
+      - alert: CriticalDiskUsage
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk usage is critical"
+          description: "Less than 10% disk space available on root filesystem"
+
+      # Alertas de contenedores
+      - alert: ContainerRestarting
+        expr: rate(container_last_seen{name=~"datahub-.*"}[5m]) > 0
+        for: 2m
+        labels:
+          severity: warning
+          component: "{{ $labels.name }}"
+        annotations:
+          summary: "Container {{ $labels.name }} is restarting"
+          description: "Container {{ $labels.name }} has restarted in the last 5 minutes"
+
+      - alert: ContainerOOMKilled
+        expr: container_oom_events_total{name=~"datahub-.*"} > 0
+        for: 1m
+        labels:
+          severity: critical
+          component: "{{ $labels.name }}"
+        annotations:
+          summary: "Container {{ $labels.name }} was OOM killed"
+          description: "Container {{ $labels.name }} was killed by OOM killer"
+
+      # Alertas específicas de DataHub
+      - alert: DataHubGMSHighLatency
+        expr: histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{job="datahub-gms"}[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DataHub GMS high latency"
+          description: "95th percentile latency is above 2 seconds for 5 minutes"
+
+      - alert: DataHubGMSHighErrorRate
+        expr: rate(http_server_requests_seconds_count{job="datahub-gms",status=~"5.."}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DataHub GMS high error rate"
+          description: "More than 5% of requests are failing with 5xx errors"
+
+  - name: host_alerts
+    interval: 30s
+    rules:
+      - alert: HostHighCPU
+        expr: 100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU usage is high"
+          description: "Host {{ $labels.instance }} CPU usage is above 80% for 5 minutes"
+
+      - alert: HostHighMemory
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host memory usage is high"
+          description: "Host {{ $labels.instance }} memory usage is above 85% for 5 minutes"
+
+      - alert: HostOutOfInodes
+        expr: node_filesystem_files_free{mountpoint="/"} / node_filesystem_files{mountpoint="/"} < 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host is running out of inodes"
+          description: "Host {{ $labels.instance }} has less than 10% inodes available"

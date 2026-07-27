@@ -1,0 +1,96 @@
+global:
+  resolve_timeout: 5m
+  # Configurar SMTP para email (opcional)
+  # smtp_smarthost: 'smtp.gmail.com:587'
+  # smtp_from: 'alertmanager@example.com'
+  # smtp_auth_username: 'your-email@gmail.com'
+  # smtp_auth_password: 'your-app-password'
+
+# Plantillas personalizadas (opcional)
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# Configuración de rutas
+route:
+  group_by: ['alertname', 'cluster', 'severity']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 12h
+  receiver: 'default'
+  routes:
+    # Alertas críticas van a múltiples destinos
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      continue: true
+    
+    # Alertas de warning solo a Slack
+    - match:
+        severity: warning
+      receiver: 'warning-alerts'
+    
+    # Alertas específicas de DataHub
+    - match:
+        app: datahub
+      receiver: 'datahub-team'
+
+# Receivers (destinos de alertas)
+receivers:
+  # Receptor por defecto (consola/logs)
+  - name: 'default'
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook'
+        send_resolved: true
+
+  # Alertas críticas (ejemplo: Slack + Email)
+  - name: 'critical-alerts'
+    # Slack
+    # slack_configs:
+    #   - api_url: 'https://hooks.slack.com/services/YOUR/WEBHOOK/URL'
+    #     channel: '#datahub-alerts-critical'
+    #     title: '🔥 [CRITICAL] {{ .GroupLabels.alertname }}'
+    #     text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+    #     send_resolved: true
+    
+    # Email
+    # email_configs:
+    #   - to: 'oncall@example.com'
+    #     subject: '[CRITICAL] DataHub Alert: {{ .GroupLabels.alertname }}'
+    #     html: '{{ range .Alerts }}{{ .Annotations.description }}<br>{{ end }}'
+    #     send_resolved: true
+
+  # Alertas de warning
+  - name: 'warning-alerts'
+    # slack_configs:
+    #   - api_url: 'https://hooks.slack.com/services/YOUR/WEBHOOK/URL'
+    #     channel: '#datahub-alerts'
+    #     title: '⚠️  [WARNING] {{ .GroupLabels.alertname }}'
+    #     text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+    #     send_resolved: true
+
+  # Equipo de DataHub
+  - name: 'datahub-team'
+    # slack_configs:
+    #   - api_url: 'https://hooks.slack.com/services/YOUR/WEBHOOK/URL'
+    #     channel: '#datahub-platform'
+    #     title: '📊 DataHub Alert: {{ .GroupLabels.alertname }}'
+    #     text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+    #     send_resolved: true
+
+# Inhibición de alertas (evitar ruido)
+inhibit_rules:
+  # Si un servicio está down, no alertar sobre CPU/memoria
+  - source_match:
+      severity: 'critical'
+      alertname: 'DataHubServiceDown'
+    target_match_re:
+      severity: 'warning'
+      alertname: '(HighCPUUsage|HighMemoryUsage)'
+    equal: ['component']
+
+  # Si el host está con CPU alta, no alertar sobre contenedores
+  - source_match:
+      alertname: 'HostHighCPU'
+    target_match:
+      alertname: 'HighCPUUsage'
+    equal: ['instance']
